@@ -1,0 +1,170 @@
+-- =============================================================================
+-- 01_schema.sql — GCOEARA Hostel Leave Portal
+-- Tables: student_profiles, admin_profiles, outpass_requests, notices
+--
+-- Idempotent: safe to run more than once in the Supabase SQL Editor.
+-- Order matters: both profile tables must exist before the tables that
+-- reference them.
+--
+-- Column names follow PRD.md §6.1 exactly. The 15 student fields map 1:1 to
+-- the roster sheet headers (columns 2-16; column 1 "Sr.No" is a spreadsheet
+-- row counter, not student data, so it is not stored).
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- OPTIONAL CLEANUP — only if you already applied the earlier single-table
+-- (`public.profiles`) version. Uncomment and run ONCE, before the statements
+-- below. The pre-split tables hold no data at this stage.
+-- -----------------------------------------------------------------------------
+-- drop table if exists public.notices cascade;
+-- drop table if exists public.outpass_requests cascade;
+-- drop table if exists public.profiles cascade;
+
+-- -----------------------------------------------------------------------------
+-- 1. student_profiles — 70 pre-loaded resident students
+-- -----------------------------------------------------------------------------
+create table if not exists public.student_profiles (
+  id                   uuid primary key default gen_random_uuid(),
+  auth_user_id         uuid unique references auth.users (id) on delete set null,
+  full_name            text not null,
+  email                text not null,
+  roll_no              text,
+  department           text,
+  leaving_form_card_no text,
+  hostel_type          text,
+  room_no              text,
+  student_phone        text,
+  father_name          text,
+  father_phone         text,
+  mother_name          text,
+  mother_phone         text,
+  guardian_name        text,
+  guardian_phone       text,
+  photo_url            text,
+  is_active            boolean not null default true,
+  created_at           timestamptz not null default now(),
+
+  -- Emails are stored lowercase so Google OAuth matching is exact.
+  constraint student_profiles_email_lowercase_check check (email = lower(email))
+);
+
+comment on table public.student_profiles is
+  'Roster of the 70 resident students, pre-loaded before first Google sign-in.';
+comment on column public.student_profiles.auth_user_id is
+  'Linked by the auth.users AFTER INSERT trigger on first Google sign-in.';
+comment on column public.student_profiles.photo_url is
+  'Object key inside the private student-photos bucket, e.g. 26221080.jpg.';
+
+-- Case-insensitive uniqueness for the OAuth email match.
+create unique index if not exists idx_student_profiles_email_lower
+  on public.student_profiles (lower(email));
+
+-- Guards against duplicate roll numbers. The roster import matches rows by
+-- email, so a roll number may belong to only one profile.
+create unique index if not exists idx_student_profiles_roll_no
+  on public.student_profiles (roll_no);
+
+-- -----------------------------------------------------------------------------
+-- 2. admin_profiles — Warden / hostel administration accounts
+--
+-- A row here means "this person is an administrator". There is no role column:
+-- presence in this table, with is_active = true, is what grants warden powers.
+-- -----------------------------------------------------------------------------
+create table if not exists public.admin_profiles (
+  id              uuid primary key default gen_random_uuid(),
+  auth_user_id    uuid unique references auth.users (id) on delete set null,
+  warden_id       text not null,
+  full_name       text not null,
+  internal_email  text not null,
+  hostel_assigned text,
+  phone           text,
+  is_active       boolean not null default true,
+  created_at      timestamptz not null default now(),
+
+  constraint admin_profiles_email_lowercase_check check (internal_email = lower(internal_email))
+);
+
+comment on table public.admin_profiles is
+  'Warden / hostel administration accounts. Sign-in is Warden ID + password.';
+comment on column public.admin_profiles.warden_id is
+  'Public login handle, e.g. WARDEN_01. Scoped to the hostel office.';
+comment on column public.admin_profiles.internal_email is
+  'Internal Supabase Auth email, e.g. warden_01@hostel.gcoeara.internal. Never shown in the UI.';
+
+create unique index if not exists idx_admin_profiles_warden_id
+  on public.admin_profiles (warden_id);
+
+create unique index if not exists idx_admin_profiles_email_lower
+  on public.admin_profiles (lower(internal_email));
+
+-- -----------------------------------------------------------------------------
+-- 3. outpass_requests — one row per leave application
+-- -----------------------------------------------------------------------------
+create table if not exists public.outpass_requests (
+  id                  bigint generated by default as identity (start with 1001)
+                        primary key,
+  student_id          uuid not null references public.student_profiles (id) on delete cascade,
+  from_date           date not null,
+  to_date             date not null,
+  total_days          integer generated always as ((to_date - from_date) + 1) stored,
+  out_time            text not null,
+  in_time             text not null,
+  reason              text not null,
+  destination_address text not null,
+  status              text not null default 'Pending'
+                        check (status in ('Pending', 'Approved', 'Rejected')),
+  warden_remarks      text,
+  action_by           uuid references public.admin_profiles (id) on delete set null,
+  action_time         timestamptz,
+  return_time         timestamptz,
+  return_status       text not null default 'Not Returned'
+                        check (return_status in ('Not Returned', 'On Time', 'Late Return')),
+  pdf_url             text,
+  created_at          timestamptz not null default now(),
+
+  constraint outpass_dates_valid_check check (to_date >= from_date)
+);
+
+comment on table public.outpass_requests is
+  'Leave applications. total_days is computed by the database (inclusive of both dates).';
+comment on column public.outpass_requests.total_days is
+  'Generated column. Do not insert or update it from the API.';
+comment on column public.outpass_requests.student_id is
+  'Always taken from the verified JWT profile on the server, never from the request body.';
+
+-- "from_date cannot be in the past" is intentionally NOT a CHECK constraint:
+-- CURRENT_DATE is not immutable and Postgres rejects it in CHECK. Phase 3's zod
+-- schema enforces it at the API boundary.
+
+create index if not exists idx_outpass_requests_student_id
+  on public.outpass_requests (student_id);
+create index if not exists idx_outpass_requests_status
+  on public.outpass_requests (status);
+create index if not exists idx_outpass_requests_student_status
+  on public.outpass_requests (student_id, status);
+
+-- -----------------------------------------------------------------------------
+-- 4. notices — official hostel circulars
+-- -----------------------------------------------------------------------------
+create table if not exists public.notices (
+  id             uuid primary key default gen_random_uuid(),
+  notice_code    text unique,
+  title          text not null,
+  category       text not null default 'General'
+                   check (category in ('General', 'Curfew', 'Holiday', 'Exam', 'Urgent')),
+  audience       text not null default 'All Hostels'
+                   check (audience in ('All Hostels', 'Specific Block')),
+  priority       text not null default 'Normal'
+                   check (priority in ('Normal', 'Urgent')),
+  content        text not null,
+  attachment_url text,
+  published_by   uuid references public.admin_profiles (id) on delete set null,
+  publish_date   timestamptz not null default now(),
+  expiry_date    date
+);
+
+comment on table public.notices is
+  'Warden-published circulars. Expired notices stay in the table but are hidden by RLS.';
+
+create index if not exists idx_notices_publish_date
+  on public.notices (publish_date desc);

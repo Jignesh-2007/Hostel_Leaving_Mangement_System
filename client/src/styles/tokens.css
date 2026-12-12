@@ -1,0 +1,250 @@
+/* =============================================================================
+   tokens.css — the single source of design values (translated from design.md)
+   No component may contain a raw colour. Everything reads from here.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---------------------------------------------------------------------------
+     1. Brand palette (from the logo)
+     ------------------------------------------------------------------------ */
+  --accent-a-300: #f0628e;
+  --accent-a-400: #e33a6c;
+  --accent-a-500: #d6275b;
+  --accent-a-700: #a51d47;
+
+  --accent-b-300: #ffd07a;
+  --accent-b-400: #feba41;
+  --accent-b-500: #faa32a;
+  --accent-b-800: #8f5208;
+  --accent-b-ink: #1a1206;
+
+  --champagne: #f5e9d3;
+  --champagne-ink: #1b1410;
+
+  /* Ember stop of the logo ribbon */
+  --ember: #ec663c;
+
+  /* Sync gradient — brand moments only */
+  --gradient-sync: linear-gradient(90deg, #e33a6c 0%, #ec663c 50%, #feba41 100%);
+  /* Primary button: accent into the ember stop */
+  --gradient-primary: linear-gradient(135deg, var(--accent-a-500) 0%, var(--ember) 100%);
+  /* Reserved for the single "super" action */
+  --gradient-super: linear-gradient(135deg, #3fc1ff 0%, #5b6cff 50%, #a35bff 100%);
+
+  /* Metal finishes — always on a dark pill or dark card */
+  --finish-gold: linear-gradient(135deg, #f7e7b4 0%, #c9a24a 45%, #f1d98c 100%);
+  --finish-platinum: linear-gradient(135deg, #f4f4f6 0%, #b9bac2 50%, #ececf0 100%);
+  --finish-iridescent: linear-gradient(
+    135deg,
+    #f3d8ff 0%,
+    #b9e6ff 35%,
+    #ffe9b8 65%,
+    #ffd1e3 100%
+  );
+
+  /* ---------------------------------------------------------------------------
+     2. Theme — light is the default ("paper")
+     ------------------------------------------------------------------------ */
+  --bg: #f8f4f8;
+  --bg-deep: #efe8f0;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --sheet: #ffffff;
+  --line: #e6dde8;
+
+  --text: #170f1a;
+  --text-muted: #5f5566;
+  --text-subtle: #74667a;
+
+  /* Accent A is the neutral/“you” accent before a user is known */
+  --accent-a: var(--accent-a-500);
+  --accent-a-ink: #ffffff;
+  --accent-text: #a51d47;
+  --accent-soft: #fbe3eb;
+
+  /* Accent B is the “other person” accent */
+  --accent-b: var(--accent-b-500);
+  --accent-b-text: var(--accent-b-800);
+  --accent-b-soft: color-mix(in srgb, var(--accent-b-500) 16%, var(--surface));
+
+  /* Status colours — deeper on light */
+  --verified: #1f6fe0;
+  --verified-soft: color-mix(in srgb, var(--verified) 12%, var(--surface));
+  --success: #1e8e5a;
+  --success-soft: color-mix(in srgb, var(--success) 12%, var(--surface));
+  --danger: #c0262d;
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  --on-danger: #ffffff;
+
+  /* ---------------------------------------------------------------------------
+     3. Typography — Outfit (display) + Figtree (UI), self-hosted variable fonts
+     ------------------------------------------------------------------------ */
+  --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+
+  --text-display: 36px;
+  --weight-display: 800;
+  --tracking-display: -0.5px;
+
+  --text-display-secondary: 26px;
+  --weight-display-secondary: 400;
+
+  --text-screen-title: 30px;
+  --weight-screen-title: 800;
+  --tracking-screen-title: -0.3px;
+
+  --text-section-title: 22px;
+  --weight-section-title: 700;
+
+  --text-prompt: 22px;
+  --weight-prompt: 500;
+  --leading-prompt: 1.3;
+
+  --text-button: 17px;
+  --weight-button: 750;
+
+  --text-body: 16px;
+  --weight-body: 450;
+  --leading-body: 1.5;
+
+  --text-body-strong: 16px;
+  --weight-body-strong: 650;
+  --leading-body-strong: 1.5;
+
+  --text-caption: 13px;
+  --weight-caption: 600;
+
+  --text-overline: 13px;
+  --weight-overline: 700;
+  --tracking-overline: 1.6px;
+
+  --text-tab: 12px;
+  --weight-tab: 600;
+  --weight-tab-active: 700;
+
+  /* ---------------------------------------------------------------------------
+     4. Spacing — 4-point grid
+     ------------------------------------------------------------------------ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+
+  /* Light needs a little more air than dark */
+  --screen-padding: 20px;
+
+  /* ---------------------------------------------------------------------------
+     5. Radius — one soft family; the bigger the element, the bigger the radius
+     ------------------------------------------------------------------------ */
+  --radius-chip: 14px;
+  --radius-tile: 18px;
+  --radius-card: 24px;
+  --radius-card-lg: 26px;
+  --radius-photo: 28px;
+  --radius-sheet: 32px;
+  --radius-full: 999px;
+
+  /* ---------------------------------------------------------------------------
+     6. Surfaces, elevation & effects
+     ------------------------------------------------------------------------ */
+  --shadow-rgb: 23 15 26;
+  --shadow-soft: 0 2px 10px rgb(var(--shadow-rgb) / 0.06);
+  --shadow-lifted: 0 16px 40px rgb(var(--shadow-rgb) / 0.14);
+  --shadow-primary: 0 8px 20px rgb(214 39 91 / 0.28);
+  /* Action orbs over photos: #000 at 35% */
+  --shadow-orb: 0 6px 18px rgb(0 0 0 / 0.35);
+
+  /* Liquid glass for floating elements */
+  --glass-bg: rgb(255 255 255 / 0.62);
+  --glass-border: rgb(255 255 255 / 0.55);
+  --glass-blur: blur(24px) saturate(180%);
+
+  /* Soft brand glow behind hero & celebration moments only */
+  --glow-brand: radial-gradient(
+    60% 60% at 50% 0%,
+    rgb(227 58 108 / 0.28) 0%,
+    rgb(254 186 65 / 0.16) 45%,
+    transparent 70%
+  );
+
+  --overlay: rgb(23 15 26 / 0.45);
+
+  /* ---------------------------------------------------------------------------
+     Full-bleed campus hero — fixed dark veil + on-dark ink (theme-independent)
+     ------------------------------------------------------------------------ */
+  --hero-ink: #090d18;
+  --hero-veil-strong: rgb(9 13 24 / 0.9);
+  --hero-veil-mid: rgb(9 13 24 / 0.62);
+  --hero-veil-soft: rgb(9 13 24 / 0.3);
+  --hero-glass: rgb(9 13 24 / 0.3);
+  --hero-glass-strong: rgb(9 13 24 / 0.55);
+  --hero-glass-blur: blur(14px) saturate(160%);
+  --hero-hairline: rgb(255 255 255 / 0.16);
+  --hero-hairline-strong: rgb(255 255 255 / 0.34);
+  --hero-on-dark: #ffffff;
+  --hero-on-dark-muted: rgb(255 255 255 / 0.78);
+  --hero-on-dark-subtle: rgb(255 255 255 / 0.6);
+  --hero-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+
+  /* Solid primary action on the photo — white label passes AA on this coral */
+  --hero-cta-bg: #ce4331;
+  --hero-cta-bg-hover: #b93a2a;
+  --hero-cta-ink: #ffffff;
+  --hero-cta-shadow: 0 10px 26px rgb(0 0 0 / 0.3);
+
+  /* ---------------------------------------------------------------------------
+     7. Motion — 150–280 ms, ease-out on entry
+     ------------------------------------------------------------------------ */
+  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --motion-fade: 150ms;
+  --motion-pill: 220ms;
+  --motion-card: 220ms;
+  --motion-push: 250ms;
+  --motion-sheet: 280ms;
+
+  /* Spring physics for direct manipulation (stiffness / damping) */
+  --spring-stiffness: 300;
+  --spring-damping: 28;
+}
+
+/* -----------------------------------------------------------------------------
+   Dark theme — soft charcoal, not pure black; status colours are brighter
+   -------------------------------------------------------------------------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #1e1c21;
+  --bg-deep: #17151a;
+  --surface: #29262d;
+  --surface-2: #353139;
+  --sheet: #2b2830;
+  --line: #423d47;
+
+  --text: #f2eef3;
+  --text-muted: #c2b9c8;
+  --text-subtle: #a095a6;
+
+  --accent-text: #f0628e;
+  --accent-soft: #4a2233;
+
+  --accent-b-text: var(--accent-b-400);
+
+  --verified: #4c97ff;
+  --success: #3ed598;
+  --danger: #ff5c5c;
+
+  --screen-padding: 16px;
+
+  --shadow-rgb: 0 0 0;
+  --shadow-soft: 0 2px 12px rgb(var(--shadow-rgb) / 0.35);
+  --shadow-lifted: 0 18px 44px rgb(var(--shadow-rgb) / 0.5);
+
+  --glass-bg: rgb(41 38 45 / 0.6);
+  --glass-border: rgb(255 255 255 / 0.14);
+  --overlay: rgb(0 0 0 / 0.6);
+}
