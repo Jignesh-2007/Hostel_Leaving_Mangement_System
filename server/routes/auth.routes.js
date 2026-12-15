@@ -1,18 +1,17 @@
 // =============================================================================
 // auth.routes.js — student identity endpoints
 //
-// GET  /api/auth/me            verified student profile + signed photo URL
+// GET  /api/auth/me            student profile, or `exists: false` + token email
 // POST /api/auth/claim-student claim an unclaimed roster row with roll + phone/card
 // =============================================================================
 
 import { Router } from 'express';
 import { supabaseAdmin } from '../config/supabase.js';
+import { isProfileComplete } from '../lib/studentProfile.js';
+import { withResolvedPhoto } from '../lib/studentPhoto.js';
 import authMiddleware from '../middleware/authMiddleware.js';
 
 const router = Router();
-
-const PHOTO_BUCKET = 'student-photos';
-const SIGNED_URL_TTL_SECONDS = 60 * 60; // 1 hour
 
 function cleanText(value) {
   return String(value ?? '').trim();
@@ -20,41 +19,6 @@ function cleanText(value) {
 
 function digitsOnly(value) {
   return String(value ?? '').replace(/\D/g, '');
-}
-
-function googlePhoto(authUser) {
-  return (
-    authUser?.user_metadata?.avatar_url ||
-    authUser?.user_metadata?.picture ||
-    null
-  );
-}
-
-// Prefer the roster photo (private bucket -> 1-hour signed URL); fall back to
-// the Google profile picture when the roster has no photo.
-async function resolvePhoto(profile, authUser) {
-  const stored = cleanText(profile?.photo_url);
-
-  if (!stored) return googlePhoto(authUser);
-  if (/^https?:\/\//i.test(stored)) return stored;
-
-  const { data, error } = await supabaseAdmin.storage
-    .from(PHOTO_BUCKET)
-    .createSignedUrl(stored, SIGNED_URL_TTL_SECONDS);
-
-  if (error) return googlePhoto(authUser);
-  return data?.signedUrl || googlePhoto(authUser);
-}
-
-async function withResolvedPhoto(profile, authUser) {
-  return {
-    ...profile,
-    resolved_photo_url: await resolvePhoto(profile, authUser),
-  };
-}
-
-function unclaimed(res) {
-  return res.status(404).json({ code: 'UNCLAIMED', error: 'UNCLAIMED' });
 }
 
 function claimFailed(res) {
@@ -67,14 +31,25 @@ function claimFailed(res) {
 }
 
 // GET /api/auth/me -----------------------------------------------------------
+// A verified Google user without a student_profiles row is not an error: the
+// client shows the onboarding form. `exists: false` + the token email is the
+// whole answer, so no roster lookup can ever read as "Access Restricted".
 router.get('/me', authMiddleware, async (req, res, next) => {
   if (req.userRole !== 'student' || !req.studentProfile) {
-    return unclaimed(res);
+    return res.status(200).json({
+      exists: false,
+      email: cleanText(req.authUser?.email).toLowerCase(),
+    });
   }
 
   try {
-    const profile = await withResolvedPhoto(req.studentProfile, req.authUser);
-    return res.status(200).json({ role: 'student', profile });
+    const profile = await withResolvedPhoto(req.studentProfile);
+    return res.status(200).json({
+      exists: true,
+      role: 'student',
+      profile,
+      isProfileComplete: isProfileComplete(req.studentProfile),
+    });
   } catch (error) {
     return next(error);
   }
@@ -184,7 +159,7 @@ router.post('/claim-student', authMiddleware, async (req, res, next) => {
       });
     }
 
-    const profile = await withResolvedPhoto(updatedRow, authUser);
+    const profile = await withResolvedPhoto(updatedRow);
 
     return res.status(200).json({ role: 'student', profile });
   } catch (error) {

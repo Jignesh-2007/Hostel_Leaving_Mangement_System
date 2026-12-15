@@ -90,7 +90,7 @@ export function requireStudent(req, res, next) {
   if (req.userRole !== 'student' || !req.studentProfile) {
     return res.status(403).json({
       error: 'UNCLAIMED',
-      message: 'Verify your hostel record to continue.',
+      message: 'Create your student profile first: sign in with Google and finish onboarding.',
     });
   }
 

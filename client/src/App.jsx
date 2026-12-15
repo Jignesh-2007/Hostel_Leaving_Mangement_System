@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import StudentLayout from './components/StudentLayout';
 import LandingPage from './pages/LandingPage';
+import Onboarding from './pages/Onboarding';
 import StudentDashboard from './pages/StudentDashboard';
 import StudentLogin from './pages/StudentLogin';
 
@@ -13,12 +14,23 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<StudentLogin />} />
+          <Route path="/onboarding" element={<Onboarding />} />
           <Route
             path="/student"
             element={
               <ProtectedRoute>
                 <StudentLayout>
                   <StudentDashboard />
+                </StudentLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/student/profile"
+            element={
+              <ProtectedRoute>
+                <StudentLayout>
+                  <StudentDashboard view="profile" />
                 </StudentLayout>
               </ProtectedRoute>
             }

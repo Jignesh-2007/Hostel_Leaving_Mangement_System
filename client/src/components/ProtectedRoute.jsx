@@ -21,6 +21,10 @@ export default function ProtectedRoute({ children }) {
     );
   }
 
+  if (authStatus === 'unregistered') {
+    return <Navigate to="/onboarding" replace />;
+  }
+
   if (authStatus !== 'student') {
     return <Navigate to="/login" replace />;
   }

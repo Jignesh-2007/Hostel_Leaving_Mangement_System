@@ -164,6 +164,20 @@
   --glass-border: rgb(255 255 255 / 0.55);
   --glass-blur: blur(24px) saturate(180%);
 
+  /* Liquid Glass surface system (design.md §5): a layered translucent wash,
+     a crisp specular edge, a top inner light and a soft depth shadow. */
+  --glass-layer: linear-gradient(
+    165deg,
+    rgb(255 255 255 / 0.5) 0%,
+    rgb(255 255 255 / 0.08) 46%,
+    rgb(255 255 255 / 0.34) 100%
+  );
+  --glass-specular: rgb(255 255 255 / 0.7);
+  --glass-specular-strong: rgb(255 255 255 / 0.9);
+  --glass-inner: rgb(255 255 255 / 0.65);
+  --glass-shadow: 0 18px 44px rgb(var(--shadow-rgb) / 0.16);
+  --glass-blur-strong: blur(28px) saturate(165%);
+
   /* Soft brand glow behind hero & celebration moments only */
   --glow-brand: radial-gradient(
     60% 60% at 50% 0%,
@@ -171,6 +185,45 @@
     rgb(254 186 65 / 0.16) 45%,
     transparent 70%
   );
+
+  /* ---------------------------------------------------------------------------
+     Profile onboarding highlight — sapphire → cyan identity glass.
+     Used only by the dashboard "Complete your hostel profile" reminder. It sits
+     in the cool identity family (the one --verified already occupies) so it
+     never borrows Accent A/B and never touches the reserved electric blue →
+     violet "super" gradient. It always carries white ink in both themes.
+     ------------------------------------------------------------------------ */
+  --onboarding-tint: rgb(22 33 94 / 0.9);
+  --onboarding-tint-2: rgb(9 76 106 / 0.88);
+  --onboarding-glass: linear-gradient(
+    135deg,
+    var(--onboarding-tint) 0%,
+    var(--onboarding-tint-2) 58%,
+    rgb(17 52 118 / 0.9) 100%
+  );
+  --onboarding-glow: rgb(96 214 255 / 0.55);
+  --onboarding-blur: blur(26px) saturate(180%);
+  --onboarding-hairline: rgb(255 255 255 / 0.34);
+  --onboarding-inner: rgb(255 255 255 / 0.5);
+  --onboarding-shadow: 0 28px 60px -34px rgb(5 12 42 / 0.75);
+  --onboarding-shadow-hover: 0 34px 70px -34px rgb(5 12 42 / 0.85);
+  --onboarding-ink: #ffffff;
+  --onboarding-ink-muted: rgb(255 255 255 / 0.85);
+  --onboarding-accent: #8ef0ff;
+  --onboarding-tile-bg: rgb(255 255 255 / 0.16);
+  --onboarding-tile-border: rgb(255 255 255 / 0.32);
+  --onboarding-track: rgb(255 255 255 / 0.18);
+  --onboarding-track-shade: rgb(4 12 34 / 0.35);
+  --onboarding-progress: linear-gradient(90deg, #8ef0ff 0%, #ffffff 100%);
+  --onboarding-chip-fill: rgb(255 255 255 / 0.14);
+  --onboarding-chip-fill-hover: rgb(255 255 255 / 0.24);
+  --onboarding-chip-border: rgb(255 255 255 / 0.26);
+  --onboarding-btn-bg: linear-gradient(135deg, #ffffff 0%, #eaf9ff 100%);
+  --onboarding-btn-border: rgb(255 255 255 / 0.9);
+  --onboarding-btn-ink: #0c1f4a;
+  --onboarding-btn-shine: rgb(255 255 255 / 0.95);
+  --onboarding-btn-shadow: 0 12px 26px -12px rgb(3 10 32 / 0.65);
+  --onboarding-btn-shadow-hover: 0 18px 34px -12px rgb(3 10 32 / 0.75);
 
   --overlay: rgb(23 15 26 / 0.45);
 
@@ -196,6 +249,29 @@
   --hero-cta-bg-hover: #b93a2a;
   --hero-cta-ink: #ffffff;
   --hero-cta-shadow: 0 10px 26px rgb(0 0 0 / 0.3);
+
+  /* ---------------------------------------------------------------------------
+     Matte landing footer — theme-independent, quietly textured
+     ------------------------------------------------------------------------ */
+  --footer-surface: #121116;
+  --footer-hairline: rgb(255 255 255 / 0.08);
+  --footer-grain: repeating-conic-gradient(
+    rgb(255 255 255 / 0.022) 0% 25%,
+    transparent 0% 50%
+  );
+  --footer-grain-size: 3px 3px;
+  --footer-ink: #f5f2f6;
+  --footer-ink-muted: rgb(255 255 255 / 0.7);
+  --footer-ink-subtle: rgb(255 255 255 / 0.56);
+
+  /* ---------------------------------------------------------------------------
+     Google brand mark — the only colours Google allows for its "G" sign-in
+     button. Fixed in both themes; the button always sits on a dark pill.
+     ------------------------------------------------------------------------ */
+  --google-blue: #4285f4;
+  --google-green: #34a853;
+  --google-yellow: #fbbc05;
+  --google-red: #ea4335;
 
   /* ---------------------------------------------------------------------------
      7. Motion — 150–280 ms, ease-out on entry
@@ -238,13 +314,52 @@
   --success: #3ed598;
   --danger: #ff5c5c;
 
+  /* Re-derive the soft tints against the dark surface, so a scoped dark
+     surface (for example the landing page) never inherits a light wash. */
+  --accent-b-soft: color-mix(in srgb, var(--accent-b-500) 22%, var(--surface));
+  --verified-soft: color-mix(in srgb, var(--verified) 18%, var(--surface));
+  --success-soft: color-mix(in srgb, var(--success) 18%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 18%, var(--surface));
+
   --screen-padding: 16px;
 
   --shadow-rgb: 0 0 0;
   --shadow-soft: 0 2px 12px rgb(var(--shadow-rgb) / 0.35);
   --shadow-lifted: 0 18px 44px rgb(var(--shadow-rgb) / 0.5);
 
-  --glass-bg: rgb(41 38 45 / 0.6);
+  --glass-bg: rgb(41 38 45 / 0.68);
   --glass-border: rgb(255 255 255 / 0.14);
   --overlay: rgb(0 0 0 / 0.6);
+
+  /* Liquid Glass surface system — layered translucency over the charcoal. */
+  --glass-layer: linear-gradient(
+    165deg,
+    rgb(255 255 255 / 0.08) 0%,
+    rgb(255 255 255 / 0.01) 48%,
+    rgb(255 255 255 / 0.05) 100%
+  );
+  --glass-specular: rgb(255 255 255 / 0.14);
+  --glass-specular-strong: rgb(255 255 255 / 0.28);
+  --glass-inner: rgb(255 255 255 / 0.18);
+  --glass-shadow: 0 18px 44px rgb(0 0 0 / 0.38);
+  --glass-blur-strong: blur(28px) saturate(170%);
+
+  /* Profile onboarding highlight — a step brighter so it still separates from
+     the charcoal page, with the same sapphire → cyan identity family. */
+  --onboarding-tint: rgb(38 54 140 / 0.92);
+  --onboarding-tint-2: rgb(12 96 128 / 0.9);
+  --onboarding-glass: linear-gradient(
+    135deg,
+    var(--onboarding-tint) 0%,
+    var(--onboarding-tint-2) 58%,
+    rgb(28 70 150 / 0.92) 100%
+  );
+  --onboarding-glow: rgb(96 214 255 / 0.42);
+  --onboarding-hairline: rgb(255 255 255 / 0.24);
+  --onboarding-inner: rgb(255 255 255 / 0.3);
+  --onboarding-shadow: 0 28px 60px -34px rgb(0 0 0 / 0.85);
+  --onboarding-shadow-hover: 0 34px 70px -34px rgb(0 0 0 / 0.95);
+  --onboarding-chip-fill: rgb(255 255 255 / 0.12);
+  --onboarding-chip-fill-hover: rgb(255 255 255 / 0.2);
+  --onboarding-track: rgb(255 255 255 / 0.16);
 }

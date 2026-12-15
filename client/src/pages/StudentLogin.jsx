@@ -1,125 +1,64 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  FingerprintPattern,
-  Info,
-  LockKeyhole,
-  LogIn,
-  LogOut,
-  Mail,
-  ShieldAlert,
-  ShieldCheck,
-  Smartphone,
-} from 'lucide-react';
-import { Button, Card, Input, Skeleton } from '../components/ui';
-import { useAuth } from '../context/AuthContext';
-
-const EMPTY_FORM = { roll_no: '', student_phone: '', leaving_form_card_no: '' };
+import { ArrowLeft, LogOut, Mail, ShieldAlert } from 'lucide-react';
+import { Button, Card, GoogleIcon, Modal, Skeleton } from '../components/ui';
+import { takeAuthIntent, useAuth } from '../context/AuthContext';
 
 export default function StudentLogin() {
   const navigate = useNavigate();
-  const { authStatus, authError, email, claimStudent, signInWithGoogle, signOut } = useAuth();
+  const { authStatus, authError, email, signInWithGoogle, signOut } = useAuth();
 
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState('');
   const [googleError, setGoogleError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [errorTick, setErrorTick] = useState(0);
-  const alertRef = useRef(null);
+  const [showRegisterPrompt, setShowRegisterPrompt] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
-  // Move focus to the error summary after a failed submit (WCAG error-summary pattern).
+  const onAuthScreen = authStatus === 'unauthenticated' || authStatus === 'unregistered';
+
+  // Google verified the Gmail but the student database has no record for it.
+  // "Create account" continues to the signup form with the verified Gmail
+  // already locked in; "Continue with Google" offers the register-first popup.
   useEffect(() => {
-    if (errorTick > 0) alertRef.current?.focus();
-  }, [errorTick]);
+    if (authStatus === 'student' || authStatus === 'unauthorized') {
+      // A signed-in or rejected session ends the round-trip, so a pending
+      // intent must not leak into the next Gmail the student tries.
+      takeAuthIntent();
+      setShowRegisterPrompt(false);
+      return;
+    }
 
-  const showFormError = (message) => {
-    setFormError(message);
-    setErrorTick((tick) => tick + 1);
-  };
+    if (authStatus !== 'unregistered') {
+      setShowRegisterPrompt(false);
+      return;
+    }
 
-  const updateField = (name, value) => {
-    setForm((previous) => ({ ...previous, [name]: value }));
-    setFieldErrors((previous) => {
-      if (!previous[name]) return previous;
-      const next = { ...previous };
-      delete next[name];
-      return next;
-    });
-    setFormError('');
-  };
+    if (takeAuthIntent() === 'create') {
+      navigate('/onboarding', { replace: true });
+      return;
+    }
 
-  const handleGoogle = async () => {
+    setShowRegisterPrompt(true);
+  }, [authStatus, navigate]);
+
+  const handleGoogle = async (intent) => {
     setGoogleError('');
-    setNotice('');
-    setGoogleLoading(true);
-    const result = await signInWithGoogle();
+    setGoogleLoading(intent);
+
+    const result = await signInWithGoogle(intent);
+
     if (!result.ok) {
-      setGoogleLoading(false);
+      setGoogleLoading('');
       setGoogleError(
         result.message || 'Google sign-in could not start. Check your connection and try again.',
       );
     }
   };
 
-  const handleClaim = async (event) => {
-    event.preventDefault();
-    if (submitting) return;
-
-    const rollNo = form.roll_no.trim();
-    const phone = form.student_phone.replace(/\D/g, '');
-    const cardNo = form.leaving_form_card_no.trim();
-    const nextErrors = {};
-
-    if (rollNo.length !== 8) {
-      nextErrors.roll_no = 'Enter the 8-digit roll number from your college ID.';
-    }
-    if (!phone && !cardNo) {
-      nextErrors.student_phone = 'Enter the mobile number registered with the hostel.';
-      nextErrors.leaving_form_card_no = 'Or enter the leaving form card number.';
-    } else if (phone && phone.length !== 10) {
-      nextErrors.student_phone = 'Enter the 10-digit mobile number.';
-    }
-
-    setFieldErrors(nextErrors);
-    setFormError('');
-
-    if (Object.keys(nextErrors).length > 0) {
-      showFormError('Check the highlighted fields and try again.');
-      return;
-    }
-
-    setSubmitting(true);
-    const result = await claimStudent({
-      roll_no: rollNo,
-      student_phone: phone || undefined,
-      leaving_form_card_no: cardNo || undefined,
-    });
-    setSubmitting(false);
-
-    if (result.ok) {
-      navigate('/student', { replace: true });
-      return;
-    }
-
-    const mustSignOut = [
-      'ALREADY_CLAIMED',
-      'EMAIL_IN_USE',
-      'RATE_LIMITED',
-      'ACCOUNT_INACTIVE',
-      'NO_SESSION',
-    ].includes(result.code);
-
-    if (mustSignOut) {
-      setNotice(result.message);
-      await signOut();
-      return;
-    }
-
-    showFormError(result.message);
+  const handleUseAnotherGmail = async () => {
+    setSigningOut(true);
+    setShowRegisterPrompt(false);
+    await signOut();
+    setSigningOut(false);
   };
 
   if (authStatus === 'student') {
@@ -138,13 +77,13 @@ export default function StudentLogin() {
           </span>
         </Link>
         <Link className="login__home" to="/">
-          <ArrowLeft size={16} aria-hidden="true" />
+          <ArrowLeft size={18} aria-hidden="true" />
           Home
         </Link>
       </header>
 
       <main className="login__main">
-        <Card variant="elevated" className="login__card">
+        <Card variant="glass" className="login__card">
           {authStatus === 'loading' && (
             <div className="login__load" role="status" aria-live="polite">
               <span className="sr-only">Checking your hostel record…</span>
@@ -152,11 +91,11 @@ export default function StudentLogin() {
               <Skeleton width="60%" height={24} radius="var(--radius-chip)" />
               <Skeleton width="94%" height={14} />
               <Skeleton width="80%" height={14} />
-              <Skeleton height={48} radius="var(--radius-full)" style={{ marginTop: 'var(--space-3)' }} />
+              <Skeleton height={52} radius="var(--radius-full)" style={{ marginTop: 'var(--space-2)' }} />
             </div>
           )}
 
-          {authStatus === 'unauthenticated' && (
+          {onAuthScreen && (
             <>
               <img
                 className="login__crest"
@@ -167,20 +106,11 @@ export default function StudentLogin() {
               />
 
               <div className="login__head">
-                <p className="login__eyebrow t-overline">Student sign in</p>
                 <h1 className="login__title">Student Hostel Portal</h1>
                 <p className="login__sub">
-                  Sign in once with your college Gmail. We match it to the hostel roster, so there
-                  is no password to remember.
+                  Sign in with your Gmail to manage your hostel outpass.
                 </p>
               </div>
-
-              {notice && (
-                <div className="login__notice" role="status">
-                  <Info size={18} aria-hidden="true" />
-                  <p>{notice}</p>
-                </div>
-              )}
 
               {googleError && (
                 <div className="login__alert" role="alert">
@@ -189,122 +119,36 @@ export default function StudentLogin() {
                 </div>
               )}
 
-              <Button size="lg" fullWidth loading={googleLoading} onClick={handleGoogle}>
+              <Button
+                size="lg"
+                variant="google"
+                fullWidth
+                loading={googleLoading === 'signin'}
+                disabled={Boolean(googleLoading)}
+                onClick={() => handleGoogle('signin')}
+              >
                 <span className="login__btn">
-                  {!googleLoading && <LogIn size={19} aria-hidden="true" />}
+                  {googleLoading !== 'signin' && <GoogleIcon size={20} />}
                   Continue with Google
                 </span>
               </Button>
 
-              <p className="login__note">
-                <ShieldCheck size={16} aria-hidden="true" />
-                Only students on the official hostel roster can enter.
-              </p>
-
-              <ul className="login__trust" aria-label="How sign in works">
-                <li>
-                  <FingerprintPattern size={16} aria-hidden="true" />
-                  One tap, no password
-                </li>
-                <li>
-                  <Smartphone size={16} aria-hidden="true" />
-                  Built for your phone
-                </li>
-              </ul>
-
-              <p className="login__aside">
-                Changed or shared Gmail? You will verify your hostel record once after signing in.
-              </p>
-            </>
-          )}
-
-          {authStatus === 'unclaimed' && (
-            <>
-              <span className="login__tile" aria-hidden="true">
-                <LockKeyhole size={24} />
-              </span>
-
-              <div className="login__head">
-                <p className="login__eyebrow t-overline">One-time verification</p>
-                <h1 className="login__title">Verify Your Hostel Record</h1>
-                <p className="login__sub">
-                  This Gmail is not on the hostel roster yet. Confirm your details once to link it
-                  to your room and leave record.
-                </p>
-              </div>
-
-              {email && (
-                <p className="login__account">
-                  <Mail size={15} aria-hidden="true" />
-                  <span>{email}</span>
-                </p>
-              )}
-
-              <form className="login__form" onSubmit={handleClaim} noValidate>
-                {formError && (
-                  <div className="login__alert" ref={alertRef} tabIndex={-1} role="alert">
-                    <ShieldAlert size={18} aria-hidden="true" />
-                    <p>{formError}</p>
-                  </div>
-                )}
-
-                <Input
-                  label="Roll number"
-                  name="roll_no"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={8}
-                  placeholder="23121042"
-                  hint="The 8-digit number on your college ID."
-                  value={form.roll_no}
-                  onChange={(event) =>
-                    updateField('roll_no', event.target.value.replace(/\D/g, '').slice(0, 8))
-                  }
-                  error={fieldErrors.roll_no}
-                />
-
-                <p className="login__divider">
-                  <span>then either one of these</span>
-                </p>
-
-                <Input
-                  label="Registered student mobile"
-                  name="student_phone"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  maxLength={10}
-                  placeholder="9876543210"
-                  hint="The 10-digit number registered with the hostel."
-                  value={form.student_phone}
-                  onChange={(event) =>
-                    updateField('student_phone', event.target.value.replace(/\D/g, '').slice(0, 10))
-                  }
-                  error={fieldErrors.student_phone}
-                />
-
-                <Input
-                  label="Leaving form card number"
-                  name="leaving_form_card_no"
-                  autoComplete="off"
-                  placeholder="LF-2026-0142"
-                  hint="As printed on your leaving form card."
-                  value={form.leaving_form_card_no}
-                  onChange={(event) => updateField('leaving_form_card_no', event.target.value)}
-                  error={fieldErrors.leaving_form_card_no}
-                />
-
-                <Button type="submit" size="lg" fullWidth loading={submitting}>
-                  Verify &amp; Continue
+              <div className="login__create">
+                <span className="login__create-copy">New here?</span>
+                <Button
+                  size="md"
+                  variant="secondary"
+                  fullWidth
+                  loading={googleLoading === 'create'}
+                  disabled={Boolean(googleLoading)}
+                  onClick={() => handleGoogle('create')}
+                >
+                  <span className="login__btn">
+                    {googleLoading !== 'create' && <GoogleIcon size={18} />}
+                    Create account with Google
+                  </span>
                 </Button>
-              </form>
-
-              <Button variant="ghost" fullWidth onClick={signOut} disabled={submitting}>
-                <span className="login__btn">
-                  <LogOut size={17} aria-hidden="true" />
-                  Use another Gmail
-                </span>
-              </Button>
+              </div>
             </>
           )}
 
@@ -346,17 +190,57 @@ export default function StudentLogin() {
         </Card>
       </main>
 
+      {/* Verified Gmail without a student record: a decision the student must
+          make, so the prompt has no close button and cannot be dismissed by
+          tapping the backdrop. */}
+      <Modal
+        open={showRegisterPrompt}
+        onClose={() => setShowRegisterPrompt(false)}
+        dismissible={false}
+        size="sm"
+        variant="glass"
+        title="Gmail not registered"
+      >
+        <div className="login__prompt">
+          <span className="login__prompt-tile" aria-hidden="true">
+            <Mail size={22} />
+          </span>
+
+          <p className="login__prompt-text">
+            This Gmail is not registered yet. Please register first to create your hostel
+            account.
+          </p>
+
+          {email && <p className="login__prompt-account">{email}</p>}
+
+          <div className="login__prompt-actions">
+            <Button size="lg" fullWidth onClick={() => navigate('/onboarding')}>
+              Register Now
+            </Button>
+
+            <Button
+              size="lg"
+              variant="glass"
+              fullWidth
+              loading={signingOut}
+              onClick={handleUseAnotherGmail}
+            >
+              Use another Gmail
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
       <footer className="login__footer">
-        <p>Government College of Engineering &amp; Research, Avasari (Khurd)</p>
+        Government College of Engineering &amp; Research, Avasari (Khurd)
       </footer>
     </div>
   );
 }
 
 const STYLES = `/* =============================================================================
-   StudentLogin.jsx — Stage 5.2
-   Institutional campus backdrop from LandingPage.jsx, with one elevated card
-   that moves through three states: sign in, verify record, access restricted.
+   StudentLogin.jsx — one Google action, two intents
+   Institutional campus backdrop from LandingPage.jsx, with one elevated card.
    Every colour, type, spacing, radius and motion value comes from tokens.css.
    ========================================================================== */
 
@@ -455,12 +339,17 @@ const STYLES = `/* =============================================================
   gap: var(--space-2);
   min-height: 48px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--hero-hairline-strong);
+  background-color: color-mix(in srgb, var(--hero-ink) 42%, transparent);
+  background-image: var(--glass-layer);
+  border: 1px solid var(--glass-specular-strong);
   border-radius: var(--radius-full);
+  box-shadow: inset 0 1px 0 var(--glass-inner);
   color: var(--hero-on-dark-muted);
   font-size: var(--text-caption);
   font-weight: var(--weight-caption);
   text-decoration: none;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   transition:
     color var(--motion-fade) var(--ease-out),
     background-color var(--motion-fade) var(--ease-out),
@@ -468,8 +357,8 @@ const STYLES = `/* =============================================================
 }
 
 .login__home:hover {
-  background: var(--hero-hairline);
-  border-color: var(--hero-on-dark-muted);
+  background-color: color-mix(in srgb, var(--hero-ink) 30%, transparent);
+  border-color: var(--hero-on-dark-subtle);
   color: var(--hero-on-dark);
 }
 
@@ -495,14 +384,10 @@ const STYLES = `/* =============================================================
   display: grid;
   gap: var(--space-5);
   width: 100%;
-  max-width: 460px;
+  max-width: 440px;
   min-width: 0;
-  padding: calc(var(--space-6) * 1.2);
+  padding: var(--space-7);
   overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card-lg);
-  box-shadow: var(--shadow-lifted);
   color: var(--text);
   animation: login-rise 550ms var(--ease-out) both;
 }
@@ -526,7 +411,7 @@ const STYLES = `/* =============================================================
   object-fit: contain;
   background: var(--hero-on-dark);
   border-radius: var(--radius-tile);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-soft), 0 0 0 1px var(--glass-specular);
 }
 
 .login__tile {
@@ -534,13 +419,16 @@ const STYLES = `/* =============================================================
   place-items: center;
   width: 52px;
   height: 52px;
+  background-color: var(--glass-bg);
+  background-image: var(--glass-layer);
+  border: 1px solid var(--glass-specular);
   border-radius: var(--radius-tile);
-  background: var(--accent-soft);
+  box-shadow: inset 0 1px 0 var(--glass-inner);
   color: var(--accent-text);
 }
 
 .login__tile--danger {
-  background: var(--danger-soft);
+  background-color: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -556,7 +444,7 @@ const STYLES = `/* =============================================================
 .login__title {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: clamp(26px, 5.4vw, 32px);
+  font-size: clamp(26px, 6.4vw, 30px);
   font-weight: var(--weight-screen-title);
   letter-spacing: var(--tracking-screen-title);
   line-height: 1.08;
@@ -565,8 +453,27 @@ const STYLES = `/* =============================================================
 
 .login__sub {
   color: var(--text-muted);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--text-body);
+  font-weight: var(--weight-body);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* "New here? Create account with Google" ------------------------------------ */
+.login__create {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--glass-specular);
+}
+
+.login__create-copy {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: var(--weight-caption);
+  line-height: 1.4;
+  text-align: center;
 }
 
 .login__account {
@@ -574,9 +481,11 @@ const STYLES = `/* =============================================================
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background: var(--bg-deep);
-  border: 1px solid var(--line);
+  background-color: var(--glass-bg);
+  background-image: var(--glass-layer);
+  border: 1px solid var(--glass-specular);
   border-radius: var(--radius-chip);
+  box-shadow: inset 0 1px 0 var(--glass-inner);
   color: var(--text-muted);
   font-size: var(--text-caption);
   font-weight: var(--weight-caption);
@@ -588,48 +497,77 @@ const STYLES = `/* =============================================================
   color: var(--accent-text);
 }
 
+/* "Gmail not registered" popup --------------------------------------------- */
+.login__prompt {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.login__prompt-tile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background-color: var(--glass-bg);
+  background-image: var(--glass-layer);
+  border: 1px solid var(--glass-specular);
+  border-radius: var(--radius-tile);
+  box-shadow: inset 0 1px 0 var(--glass-inner);
+  color: var(--accent-text);
+}
+
+.login__prompt-text {
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: 550;
+  line-height: 1.55;
+}
+
+.login__prompt-account {
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--glass-bg);
+  background-image: var(--glass-layer);
+  border: 1px solid var(--glass-specular);
+  border-radius: var(--radius-chip);
+  box-shadow: inset 0 1px 0 var(--glass-inner);
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.login__prompt-actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* Side by side once there is room; stacked thumb-sized buttons on phones. */
+@media (min-width: 640px) {
+  .login__prompt-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Banners ------------------------------------------------------------------ */
-.login__notice,
 .login__alert {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
+  background: var(--danger-soft);
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
   border-radius: var(--radius-tile);
+  color: var(--text);
   font-size: var(--text-caption);
   font-weight: var(--weight-caption);
   line-height: 1.5;
 }
 
-.login__notice {
-  background: var(--accent-soft);
-  border: 1px solid color-mix(in srgb, var(--accent-a) 26%, transparent);
-  color: var(--text);
-}
-
-.login__alert {
-  background: var(--danger-soft);
-  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
-  color: var(--text);
-}
-
-.login__notice svg {
-  color: var(--accent-text);
-}
-
-.login__alert svg {
-  color: var(--danger);
-}
-
-.login__notice svg,
 .login__alert svg {
   flex: none;
   margin-top: 1px;
-}
-
-.login__alert:focus-visible {
-  outline: 2px solid var(--danger);
-  outline-offset: 2px;
+  color: var(--danger);
 }
 
 /* Buttons with an icon inside the label span ------------------------------- */
@@ -639,74 +577,11 @@ const STYLES = `/* =============================================================
   gap: var(--space-2);
 }
 
-/* Notes -------------------------------------------------------------------- */
-.login__note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-caption);
-  line-height: 1.5;
-}
-
-.login__note svg {
-  flex: none;
-  margin-top: 1px;
-  color: var(--success);
-}
-
-.login__trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-  padding: var(--space-3) 0 0;
-  border-top: 1px dashed var(--line);
-  list-style: none;
-}
-
-.login__trust li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-subtle);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-caption);
-}
-
-.login__trust svg {
-  color: var(--accent-text);
-}
-
 .login__aside {
   color: var(--text-subtle);
   font-size: var(--text-caption);
   font-weight: var(--weight-caption);
   line-height: 1.55;
-}
-
-/* Form --------------------------------------------------------------------- */
-.login__form {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.login__divider {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--text-subtle);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-caption);
-}
-
-.login__divider::before,
-.login__divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--line);
 }
 
 .login__load {
@@ -720,9 +595,6 @@ const STYLES = `/* =============================================================
 .login__footer {
   position: relative;
   z-index: 2;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
@@ -787,6 +659,10 @@ const STYLES = `/* =============================================================
   .login__card {
     padding: var(--space-4);
     border-radius: var(--radius-card);
+  }
+
+  .login__create {
+    gap: var(--space-2);
   }
 }
 

@@ -85,12 +85,59 @@ const STYLES = `.ui-btn {
 .ui-btn--primary {
   background-image: var(--gradient-primary);
   color: var(--accent-a-ink);
-  box-shadow: var(--shadow-primary);
+  box-shadow: var(--shadow-primary), inset 0 1px 0 var(--glass-inner);
 }
 
 .ui-btn--primary:hover:not(:disabled) {
   filter: brightness(1.06);
-  box-shadow: var(--shadow-lifted);
+  box-shadow: var(--shadow-lifted), inset 0 1px 0 var(--glass-inner);
+}
+
+/* Liquid Glass action (design.md §5) for secondary choices on glass surfaces */
+.ui-btn--glass {
+  background-color: var(--glass-bg);
+  background-image: var(--glass-layer);
+  border-color: var(--glass-specular);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 var(--glass-inner);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.ui-btn--glass:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* Official Google action: a solid dark pill that carries the four-colour mark.
+   It stays dark in both themes, like every Google-branded button, and white
+   ink on near-black keeps the label at full contrast over any backdrop. */
+.ui-btn--google {
+  background-color: var(--hero-ink);
+  border-color: color-mix(in srgb, var(--hero-on-dark) 18%, transparent);
+  color: var(--hero-on-dark);
+  box-shadow:
+    0 10px 26px rgb(var(--shadow-rgb) / 0.28),
+    inset 0 1px 0 color-mix(in srgb, var(--hero-on-dark) 14%, transparent);
+}
+
+.ui-btn--google:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--hero-ink) 86%, var(--hero-on-dark));
+  border-color: color-mix(in srgb, var(--hero-on-dark) 34%, transparent);
+  box-shadow:
+    0 14px 32px rgb(var(--shadow-rgb) / 0.34),
+    inset 0 1px 0 color-mix(in srgb, var(--hero-on-dark) 20%, transparent);
+}
+
+.ui-btn--google:active:not(:disabled) {
+  background-color: var(--hero-ink);
+  box-shadow:
+    0 4px 12px rgb(var(--shadow-rgb) / 0.26),
+    inset 0 1px 0 color-mix(in srgb, var(--hero-on-dark) 12%, transparent);
+}
+
+.ui-btn--google:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
 }
 
 .ui-btn--secondary {

@@ -247,3 +247,19 @@ This rule applies to every screen built from Stage 5.3 onward, and to every refa
 6. **Tailwind is not installed** in `client/package.json`. Do not add it, or any other utility framework, without a written decision note here first.
 7. **Everything else still holds:** zero raw hex, zero raw emoji, `lucide-react` icons, `Skeleton` loaders and `EmptyState` for empty screens.
 
+---
+
+## 14. Decision notes
+
+**Cool identity glass for the profile-completion reminder (student dashboard).** The reminder card uses its own sapphire → cyan glass family, held in `tokens.css` as `--onboarding-*` and applied only by `.dash-banner` in `StudentDashboard.jsx`.
+
+- *What it replaces:* the saffron (`--accent-b-soft`) warning box with a `CircleAlert` icon and a standard pink-orange primary button.
+- *Why:* the card is onboarding, not a warning, and it must read as its own moment rather than as one more dashboard card. Accent A already means "you", Accent B means "the other person", and the electric blue → violet gradient is reserved for the single "super" action, so none of them fit. The card instead joins the cool identity family that `--verified` and the dashboard's indigo ambient wash already occupy, and it always carries white ink so it looks the same in light and dark themes.
+- *Guardrails:* the tokens hold every raw value, the card keeps Liquid Glass (translucent gradient, specular hairline, inner top shine, soft glow, `backdrop-filter`), body text stays at or above 13 px, mobile chips and the CTA meet 48 px touch targets, and every animation is switched off under `prefers-reduced-motion`.
+
+**Official Google action — `ui-btn--google` + `GoogleIcon.jsx`.** Every "… with Google" button (student sign-in: Continue, Create account) is a solid near-black pill carrying Google's four-colour "G".
+
+- *What it replaces:* the page-local `.login__google` translucent glass pill with a hand-inlined glyph, and the plain text link that was the "Create account with Google" path.
+- *Why:* Google's sign-in branding only allows its mark in its own four colours, so the mark cannot be drawn monochrome or recoloured from a theme accent. A translucent pill also dropped the white label to roughly 3.5:1 over the light-theme glass card; a solid `--hero-ink` fill holds the label above 4.5:1 in both themes and keeps one unmistakable primary action on the screen.
+- *Guardrails:* the four Google colours are the only brand values in `tokens.css` (`--google-blue|green|yellow|red`), the mark lives in one `client/src/components/ui/GoogleIcon.jsx` used by every Google button, it is `aria-hidden` because the label already says Google, it is 20 px on the primary and 18 px on the secondary action, and both buttons are full-width and at least 48 px tall on phones.
+

@@ -32,6 +32,18 @@ const STYLES = `.ui-card {
   box-shadow: var(--shadow-lifted);
 }
 
+/* Liquid Glass surface (design.md §5): translucent layered fill, crisp
+   specular hairline, top inner light and a soft depth shadow. */
+.ui-card--glass {
+  background-color: var(--glass-bg);
+  background-image: var(--glass-layer);
+  border: 1px solid var(--glass-specular);
+  border-radius: var(--radius-card-lg);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-inner);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+}
+
 /* Champagne is reserved for premium paywall moments — calm, not alarming */
 .ui-card--champagne {
   background: var(--champagne);

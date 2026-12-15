@@ -10,7 +10,9 @@ export default function Modal({
   onClose,
   title,
   size = 'md',
+  variant = 'solid',
   footer,
+  dismissible = true,
   children,
 }) {
   const titleId = useId();
@@ -18,6 +20,8 @@ export default function Modal({
   const restoreFocusRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const dismissibleRef = useRef(dismissible);
+  dismissibleRef.current = dismissible;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -35,7 +39,7 @@ export default function Modal({
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        onCloseRef.current?.();
+        if (dismissibleRef.current) onCloseRef.current?.();
         return;
       }
 
@@ -78,12 +82,16 @@ export default function Modal({
       <style href="ui-modal" precedence="default">{STYLES}</style>
       <div
         className="ui-modal__overlay"
-        onClick={() => onCloseRef.current?.()}
+        onClick={() => {
+          if (dismissible) onCloseRef.current?.();
+        }}
         aria-hidden="true"
       />
       <div
         ref={panelRef}
-        className={`ui-modal__panel ui-modal__panel--${size}`}
+        className={`ui-modal__panel ui-modal__panel--${size} ${
+          variant === 'glass' ? 'ui-modal__panel--glass' : ''
+        }`.trim()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
@@ -95,14 +103,16 @@ export default function Modal({
               {title}
             </h2>
           )}
-          <button
-            type="button"
-            className="ui-modal__close"
-            onClick={() => onCloseRef.current?.()}
-            aria-label="Close dialog"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
+          {dismissible && (
+            <button
+              type="button"
+              className="ui-modal__close"
+              onClick={() => onCloseRef.current?.()}
+              aria-label="Close dialog"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          )}
         </header>
 
         <div className="ui-modal__body">{children}</div>
@@ -128,6 +138,8 @@ const STYLES = `.ui-modal {
   position: absolute;
   inset: 0;
   background: var(--overlay);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
   animation: ui-modal-overlay-in var(--motion-fade) var(--ease-out);
 }
 
@@ -154,6 +166,21 @@ const STYLES = `.ui-modal {
   padding: var(--space-6) var(--space-6) var(--space-3);
 }
 
+/* Short, decision-only dialogs */
+.ui-modal__panel--sm {
+  max-width: 440px;
+}
+
+/* Liquid Glass sheet: translucent wash, specular hairline, top inner light */
+.ui-modal__panel--glass {
+  background-color: var(--glass-bg);
+  background-image: var(--glass-layer);
+  border: 1px solid var(--glass-specular);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-inner);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+}
+
 .ui-modal__title {
   color: var(--text);
 }
@@ -165,17 +192,23 @@ const STYLES = `.ui-modal {
   height: 48px;
   margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
   padding: 0;
-  background: transparent;
-  border: 0;
+  background-color: var(--glass-bg);
+  background-image: var(--glass-layer);
+  border: 1px solid var(--glass-specular);
   border-radius: var(--radius-full);
+  box-shadow: inset 0 1px 0 var(--glass-inner);
   color: var(--text-muted);
   cursor: pointer;
-  transition: background-color var(--motion-fade) var(--ease-out);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    background-color var(--motion-fade) var(--ease-out),
+    color var(--motion-fade) var(--ease-out);
 }
 
 .ui-modal__close:hover {
-  background: var(--bg-deep);
   color: var(--text);
+  filter: brightness(1.08);
 }
 
 .ui-modal__body {
@@ -205,6 +238,13 @@ const STYLES = `.ui-modal {
     max-height: 84vh;
     border-radius: var(--radius-sheet);
     animation: ui-modal-dialog-in var(--motion-sheet) var(--ease-out);
+  }
+}
+
+/* Keep the sheet's last row clear of the home indicator on phones */
+@media (max-width: 639px) {
+  .ui-modal__panel {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 

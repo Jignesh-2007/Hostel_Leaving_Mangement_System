@@ -1,44 +1,48 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+// Local dev uses relative /api paths so the Vite proxy serves them; LAN and
+// mobile browsers then never need to reach the API host directly.
+const API_BASE = import.meta.env.DEV
+  ? ''
+  : (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 const AuthContext = createContext(null);
 
-const CLAIM_MESSAGES = {
-  CLAIM_FAILED:
-    'Those details do not match the hostel roster. Check your roll number and the phone or card number on your leaving form.',
-  ALREADY_CLAIMED: 'This Google account is already linked to a hostel record.',
-  EMAIL_IN_USE:
-    'This Gmail is already registered to another student. Sign in with the Gmail on your own hostel record.',
-  RATE_LIMITED: 'Too many verification attempts. Wait a few minutes, then sign in again.',
-  ACCOUNT_INACTIVE:
-    'This hostel record is no longer active. Contact the hostel office for help.',
-};
+// Which button sent the student to Google. It survives the OAuth round-trip in
+// sessionStorage, so /login can tell "Sign In" (popup when the Gmail is new)
+// from "Create Account" (go straight to the signup form).
+export const AUTH_INTENT_KEY = 'gcoeara-auth-intent';
 
-function claimFailure(status, code) {
-  if (status === 429) {
-    return { code: 'RATE_LIMITED', message: CLAIM_MESSAGES.RATE_LIMITED };
+export function takeAuthIntent() {
+  try {
+    const intent = sessionStorage.getItem(AUTH_INTENT_KEY);
+    sessionStorage.removeItem(AUTH_INTENT_KEY);
+    return intent === 'create' ? 'create' : 'signin';
+  } catch {
+    return 'signin';
   }
-
-  if (status === 403) {
-    return { code: 'ACCOUNT_INACTIVE', message: CLAIM_MESSAGES.ACCOUNT_INACTIVE };
-  }
-
-  if (CLAIM_MESSAGES[code]) {
-    return { code, message: CLAIM_MESSAGES[code] };
-  }
-
-  return {
-    code: code || 'CLAIM_FAILED',
-    message: 'We could not verify your hostel record right now. Try again in a moment.',
-  };
 }
+
+function clearAuthIntent() {
+  try {
+    sessionStorage.removeItem(AUTH_INTENT_KEY);
+  } catch {
+    /* storage can be unavailable in private mode; nothing to clear */
+  }
+}
+
+const NETWORK_MESSAGE =
+  'We could not reach the hostel server. Check your connection, then try again.';
+const SESSION_MESSAGE = 'Your Google session expired. Sign in again to continue.';
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  // loading | unauthenticated | unregistered | student | unauthorized
   const [authStatus, setAuthStatus] = useState('loading');
   const [profile, setProfile] = useState(null);
+  const [isProfileComplete, setIsProfileComplete] = useState(false);
+  const [accountEmail, setAccountEmail] = useState('');
   const [authError, setAuthError] = useState('');
 
   // Guards against duplicate/out-of-order /auth/me calls (StrictMode, token refresh)
@@ -53,6 +57,8 @@ export function AuthProvider({ children }) {
         requestRef.current += 1;
         verifiedTokenRef.current = '';
         setProfile(null);
+        setIsProfileComplete(false);
+        setAccountEmail('');
         setAuthError('');
         setAuthStatus('unauthenticated');
       }
@@ -74,24 +80,31 @@ export function AuthProvider({ children }) {
 
       if (requestRef.current !== requestId) return;
 
+      const tokenEmail = (nextSession?.user?.email ?? '').toLowerCase();
+
       if (response.ok) {
-        const nextProfile = body.profile ?? body.data ?? body;
+        // The Google account verified, but it has no student record yet.
+        if (body.exists === false) {
+          setProfile(null);
+          setIsProfileComplete(false);
+          setAccountEmail((body.email || tokenEmail).toLowerCase());
+          setAuthError('');
+          setAuthStatus('unregistered');
+          return;
+        }
 
         if (body.role && body.role !== 'student') {
           setProfile(null);
+          setIsProfileComplete(false);
           setAuthError('This account does not have student access.');
           setAuthStatus('unauthorized');
           return;
         }
 
-        setProfile(nextProfile);
+        setProfile(body.profile ?? body.data ?? null);
+        setIsProfileComplete(body.isProfileComplete === true);
+        setAccountEmail((body.profile?.email || tokenEmail).toLowerCase());
         setAuthStatus('student');
-        return;
-      }
-
-      if (response.status === 404 && body.error === 'UNCLAIMED') {
-        setProfile(null);
-        setAuthStatus('unclaimed');
         return;
       }
 
@@ -99,11 +112,14 @@ export function AuthProvider({ children }) {
         verifiedTokenRef.current = '';
         await supabase.auth.signOut();
         setProfile(null);
+        setIsProfileComplete(false);
+        setAccountEmail('');
         setAuthStatus('unauthenticated');
         return;
       }
 
       setProfile(null);
+      setIsProfileComplete(false);
       setAuthError(
         response.status === 403
           ? 'This account is not active on the hostel roster. Contact the hostel office if your admission is current.'
@@ -114,9 +130,8 @@ export function AuthProvider({ children }) {
       if (requestRef.current !== requestId) return;
       verifiedTokenRef.current = '';
       setProfile(null);
-      setAuthError(
-        'We could not reach the hostel server. Check your connection, then try again.',
-      );
+      setIsProfileComplete(false);
+      setAuthError(NETWORK_MESSAGE);
       setAuthStatus('unauthorized');
     }
   }, []);
@@ -132,6 +147,8 @@ export function AuthProvider({ children }) {
         requestRef.current += 1;
         verifiedTokenRef.current = '';
         setProfile(null);
+        setIsProfileComplete(false);
+        setAccountEmail('');
         setAuthError('');
         setAuthStatus('unauthenticated');
         return;
@@ -155,7 +172,13 @@ export function AuthProvider({ children }) {
     };
   }, [verifySession]);
 
-  const signInWithGoogle = useCallback(async () => {
+  const signInWithGoogle = useCallback(async (intent = 'signin') => {
+    try {
+      sessionStorage.setItem(AUTH_INTENT_KEY, intent === 'create' ? 'create' : 'signin');
+    } catch {
+      /* the popup falls back to the sign-in behaviour if storage is blocked */
+    }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -168,53 +191,168 @@ export function AuthProvider({ children }) {
     return { ok: !error, message: error?.message ?? '' };
   }, []);
 
-  const claimStudent = useCallback(
-    async ({ roll_no, student_phone, leaving_form_card_no }) => {
+  // Step 1 of signup: only full_name, department and student_phone are accepted,
+  // and the server takes the email from the verified token — never from the body.
+  const registerStudent = useCallback(
+    async ({ full_name, department, student_phone }) => {
       const token = session?.access_token;
 
-      if (!token) {
-        return {
-          ok: false,
-          code: 'NO_SESSION',
-          message: 'Your Google session expired. Sign in again to continue.',
-        };
-      }
-
-      const payload = { roll_no };
-      if (student_phone) payload.student_phone = student_phone;
-      if (leaving_form_card_no) payload.leaving_form_card_no = leaving_form_card_no;
+      if (!token) return { ok: false, code: 'NO_SESSION', message: SESSION_MESSAGE };
 
       try {
-        const response = await fetch(`${API_BASE}/api/auth/claim-student`, {
+        const response = await fetch(`${API_BASE}/api/student/register`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ full_name, department, student_phone }),
         });
         const body = await response.json().catch(() => ({}));
 
         if (response.ok) {
-          const nextProfile = body.profile ?? body.data ?? body;
+          const nextProfile = body.profile ?? body.data ?? null;
           setProfile(nextProfile);
+          setIsProfileComplete(body.isProfileComplete === true);
+          setAccountEmail((nextProfile?.email || accountEmail).toLowerCase());
           setAuthError('');
           setAuthStatus('student');
-          return { ok: true, profile: nextProfile };
+          return { ok: true, profile: nextProfile, isProfileComplete: body.isProfileComplete === true };
         }
 
         return {
           ok: false,
           status: response.status,
-          ...claimFailure(response.status, body.error),
+          code: body.code || body.error || 'REGISTER_FAILED',
+          fields: body.fields ?? {},
+          message: body.message || 'We could not create your student record. Try again.',
         };
       } catch {
+        return { ok: false, code: 'NETWORK', message: NETWORK_MESSAGE };
+      }
+    },
+    [session, accountEmail],
+  );
+
+  // Step 2: save any subset of the profile fields. The server merges the row
+  // and answers whether the four completion fields are now all filled.
+  const updateProfile = useCallback(
+    async (patch) => {
+      const token = session?.access_token;
+
+      if (!token) return { ok: false, code: 'NO_SESSION', message: SESSION_MESSAGE };
+
+      try {
+        const response = await fetch(`${API_BASE}/api/student/profile`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(patch),
+        });
+        const body = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+          const nextProfile = body.profile ?? body.data ?? null;
+          setProfile(nextProfile);
+          setIsProfileComplete(body.isProfileComplete === true);
+          return { ok: true, profile: nextProfile, isProfileComplete: body.isProfileComplete === true };
+        }
+
+        if (response.status === 401) {
+          await supabase.auth.signOut().catch(() => {});
+          return { ok: false, code: 'NO_SESSION', message: SESSION_MESSAGE };
+        }
+
         return {
           ok: false,
-          code: 'NETWORK',
-          message:
-            'We could not reach the hostel server. Check your connection and try again.',
+          status: response.status,
+          code: body.code || body.error || 'PROFILE_SAVE_FAILED',
+          fields: body.fields ?? {},
+          message: body.message || 'We could not save your profile. Try again.',
         };
+      } catch {
+        return { ok: false, code: 'NETWORK', message: NETWORK_MESSAGE };
+      }
+    },
+    [session],
+  );
+
+  // Profile photo: the browser sends a compressed JPEG data URL, the server
+  // stores it and answers the row with a fresh resolved_photo_url.
+  const updatePhoto = useCallback(
+    async (photoDataUrl) => {
+      const token = session?.access_token;
+
+      if (!token) return { ok: false, code: 'NO_SESSION', message: SESSION_MESSAGE };
+
+      try {
+        const response = await fetch(`${API_BASE}/api/student/photo`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ photo_url: photoDataUrl }),
+        });
+        const body = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+          const nextProfile = body.profile ?? body.data ?? null;
+          if (nextProfile) setProfile(nextProfile);
+          if (typeof body.isProfileComplete === 'boolean') {
+            setIsProfileComplete(body.isProfileComplete);
+          }
+          return {
+            ok: true,
+            note: body.note || '',
+            storage: body.storage || '',
+            profile: nextProfile,
+          };
+        }
+
+        if (response.status === 401) {
+          await supabase.auth.signOut().catch(() => {});
+          return { ok: false, code: 'NO_SESSION', message: SESSION_MESSAGE };
+        }
+
+        return {
+          ok: false,
+          status: response.status,
+          code: body.code || body.error || 'PHOTO_SAVE_FAILED',
+          fields: body.fields ?? {},
+          message:
+            body.fields?.photo_url ||
+            body.message ||
+            'We could not save your photo. Try again.',
+        };
+      } catch {
+        return { ok: false, code: 'NETWORK', message: NETWORK_MESSAGE };
+      }
+    },
+    [session],
+  );
+
+  // Inline roll-number availability check for the Profile form. The save request
+  // still validates it on the server, so this only exists to show the message
+  // before the student presses Save.
+  const checkRollNumber = useCallback(
+    async (rollNo) => {
+      const token = session?.access_token;
+
+      if (!token) return null;
+
+      try {
+        const response = await fetch(
+          `${API_BASE}/api/student/roll-no-available?roll_no=${encodeURIComponent(rollNo)}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        const body = await response.json().catch(() => ({}));
+
+        return typeof body.available === 'boolean' ? body.available : null;
+      } catch {
+        return null;
       }
     },
     [session],
@@ -223,25 +361,48 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     requestRef.current += 1;
     verifiedTokenRef.current = '';
+    clearAuthIntent();
     setProfile(null);
+    setIsProfileComplete(false);
+    setAccountEmail('');
     setAuthError('');
     setAuthStatus('unauthenticated');
     setSession(null);
-    await supabase.auth.signOut().catch(() => {});
+    // `local` removes the stored session before the network call, so signing
+    // out still works when the auth server is unreachable (offline, shared
+    // device). The request only revokes the refresh token on the server.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   }, []);
 
   const value = useMemo(
     () => ({
       authStatus,
       profile,
+      isProfileComplete,
       authError,
-      email: session?.user?.email ?? '',
+      email: accountEmail || session?.user?.email || '',
       accessToken: session?.access_token ?? '',
       signInWithGoogle,
-      claimStudent,
+      registerStudent,
+      updateProfile,
+      updatePhoto,
+      checkRollNumber,
       signOut,
     }),
-    [authStatus, profile, authError, session, signInWithGoogle, claimStudent, signOut],
+    [
+      authStatus,
+      profile,
+      isProfileComplete,
+      authError,
+      accountEmail,
+      session,
+      signInWithGoogle,
+      registerStudent,
+      updateProfile,
+      updatePhoto,
+      checkRollNumber,
+      signOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
