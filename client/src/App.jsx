@@ -6,6 +6,8 @@ import LandingPage from './pages/LandingPage';
 import Onboarding from './pages/Onboarding';
 import StudentDashboard from './pages/StudentDashboard';
 import StudentLogin from './pages/StudentLogin';
+import ApplyOutpass from './pages/ApplyOutpass';
+import MyPasses from './pages/MyPasses';
 
 export default function App() {
   return (
@@ -31,6 +33,26 @@ export default function App() {
               <ProtectedRoute>
                 <StudentLayout>
                   <StudentDashboard view="profile" />
+                </StudentLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/student/apply"
+            element={
+              <ProtectedRoute>
+                <StudentLayout>
+                  <ApplyOutpass />
+                </StudentLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/student/passes"
+            element={
+              <ProtectedRoute>
+                <StudentLayout>
+                  <MyPasses />
                 </StudentLayout>
               </ProtectedRoute>
             }

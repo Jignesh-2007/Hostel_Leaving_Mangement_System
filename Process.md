@@ -222,8 +222,8 @@ node server/scripts/importStudents.js
 | **5.1** | `LandingPage.jsx` (`/gov.jpg` Hero + Floating Pass + Scroll-Revealed 2 Modules) | `/` | `[x] DONE` |
 | **5.2** | `AuthContext.jsx`, `ProtectedRoute.jsx` & `StudentLogin.jsx` (1-Tap Google + Roster Gate + Claim Form) | `/login` | `[x] DONE` |
 | **5.3** | `StudentLayout.jsx` & `StudentDashboard.jsx` (Student Module Home) | `/student` | `[x] DONE` |
-| **5.4** | `ApplyOutpass.jsx` (Auto-Filled 30-Second Outpass Form) | `/student/apply` | `[ ] PENDING` |
-| **5.5** | `MyPasses.jsx` (Live Status Tracker + Approved PDF Pass Download) | `/student/passes` | `[ ] PENDING` |
+| **5.4** | `ApplyOutpass.jsx` (Auto-Filled 30-Second Outpass Form) | `/student/apply` | `[x] DONE` |
+| **5.5** | `MyPasses.jsx` (Live Status Tracker + Approved PDF Pass Download) | `/student/passes` | `[x] DONE` |
 | **5.6** | `StudentNotices.jsx` (Student Digital Notice Board + Signed Attachments) | `/student/notices` | `[ ] PENDING` |
 | **5.7** | `WardenLogin.jsx` (Dedicated Warden ID & Password Portal) | `/warden/login` | `[ ] PENDING` |
 | **5.8** | `WardenLayout.jsx` & `WardenDashboard.jsx` (KPIs, Queue Table, Approve/Reject, `.xlsx`) | `/warden` | `[ ] PENDING` |
