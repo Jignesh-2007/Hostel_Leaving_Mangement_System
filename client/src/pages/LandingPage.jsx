@@ -364,15 +364,14 @@ export default function LandingPage() {
           </Link>
 
           <nav className="ln-nav__actions" aria-label="Portal access">
-            <button
-              type="button"
-              className="ln-nav__link"
-              onClick={(event) => event.preventDefault()}
-              aria-disabled="true"
-              title="Warden Portal — Coming Soon"
-            >
-              Warden Login
-            </button>
+            <Link className="ln-nav__link" to="/warden/login">
+  Warden Login
+</Link>
+
+<Link className="ln-nav__cta" to="/login">
+  <span>Student Login</span>
+  <ArrowRight size={17} strokeWidth={1.9} aria-hidden="true" />
+</Link>
             <Link className="ln-nav__cta" to="/login">
               <span>Student Login</span>
               <ArrowRight size={17} strokeWidth={1.9} aria-hidden="true" />
@@ -414,32 +413,42 @@ export default function LandingPage() {
                 pass. No paper register needed.
               </p>
 
-              <div className="ln-hero__ctas">
-                <Link className="ln-cta ln-cta--primary ln-hero__cta" to="/login">
-                  <span className="ln-btn-label">
-                    Open Student Portal
-                    <ArrowRight
-                      className="ln-btn-arrow"
-                      size={18}
-                      strokeWidth={1.9}
-                      aria-hidden="true"
-                    />
-                  </span>
-                </Link>
-                <button
-                  type="button"
-                  className="ln-cta ln-cta--glass ln-cta--idle ln-hero__cta"
-                  onClick={(event) => event.preventDefault()}
-                  aria-disabled="true"
-                  title="Warden Portal — Coming Soon"
-                >
-                  <span className="ln-btn-label">
-                    <KeyRound size={18} strokeWidth={1.9} aria-hidden="true" />
-                    Warden Login
-                  </span>
-                </button>
-              </div>
+<div className="ln-hero__ctas">
 
+  {/* Student Portal Button */}
+  <Link
+    className="ln-cta ln-cta--primary ln-hero__cta"
+    to="/login"
+  >
+    <span className="ln-btn-label">
+      Open Student Portal
+
+      <ArrowRight
+        className="ln-btn-arrow"
+        size={18}
+        strokeWidth={1.9}
+        aria-hidden="true"
+      />
+    </span>
+  </Link>
+
+  {/* Warden Login Button */}
+  <Link
+    className="ln-cta ln-cta--glass ln-hero__cta"
+    to="/warden/login"
+  >
+    <span className="ln-btn-label">
+      <KeyRound
+        size={18}
+        strokeWidth={1.9}
+        aria-hidden="true"
+      />
+
+      Warden Login
+    </span>
+  </Link>
+
+</div>
               <p className="ln-hero__trust">
                 <ShieldCheck size={16} strokeWidth={1.9} aria-hidden="true" />
                 Google sign-in, verified against the hostel roster.
@@ -663,21 +672,29 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <nav className="ln-footer__links" aria-label="Footer">
-            <Link to="/login">Student Portal</Link>
-            <button
-              type="button"
-              onClick={(event) => event.preventDefault()}
-              aria-disabled="true"
-              title="Warden Portal — Coming Soon"
-            >
-              Warden Login
-            </button>
-            <a className="ln-footer__top" href="#top">
-              <ArrowUp size={16} strokeWidth={2} aria-hidden="true" />
-              Back to top
-            </a>
-          </nav>
+<nav className="ln-footer__links" aria-label="Footer">
+
+  {/* Student Portal */}
+  <Link to="/login">
+    Student Portal
+  </Link>
+
+  {/* Warden Login */}
+  <Link to="/warden/login">
+    Warden Login
+  </Link>
+
+  {/* Back to Top */}
+  <a className="ln-footer__top" href="#top">
+    <ArrowUp
+      size={16}
+      strokeWidth={2}
+      aria-hidden="true"
+    />
+    Back to top
+  </a>
+
+</nav>
         </div>
       </footer>
     </div>
