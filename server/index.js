@@ -44,6 +44,8 @@ app.use('/api/student', studentRoutes);
 app.use('/api/outpasses', outpassRoutes);
 app.use('/api/warden', wardenRoutes);
 
+app.use('/api/warden', wardenRoutes);
+
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
 });

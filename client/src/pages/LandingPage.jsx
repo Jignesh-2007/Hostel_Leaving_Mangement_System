@@ -413,8 +413,8 @@ export default function LandingPage() {
                 pass. No paper register needed.
               </p>
 
-<div className="ln-hero__ctas">
 
+<div className="ln-hero__ctas">
   {/* Student Portal Button */}
   <Link
     className="ln-cta ln-cta--primary ln-hero__cta"
@@ -422,7 +422,6 @@ export default function LandingPage() {
   >
     <span className="ln-btn-label">
       Open Student Portal
-
       <ArrowRight
         className="ln-btn-arrow"
         size={18}
@@ -443,12 +442,11 @@ export default function LandingPage() {
         strokeWidth={1.9}
         aria-hidden="true"
       />
-
       Warden Login
     </span>
   </Link>
-
 </div>
+
               <p className="ln-hero__trust">
                 <ShieldCheck size={16} strokeWidth={1.9} aria-hidden="true" />
                 Google sign-in, verified against the hostel roster.
