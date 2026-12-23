@@ -3,12 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
+"scripts": {
+  "dev": "vite",
+  "server": "npm --prefix server run dev",
+  "start": "concurrently \"npm run server\" \"npm run dev\""
+},
+    "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.89.0",
